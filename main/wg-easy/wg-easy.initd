@@ -12,6 +12,12 @@ pidfile="/run/${RC_SVCNAME}.pid"
 output_log="/var/log/${RC_SVCNAME}.log"
 error_log="/var/log/${RC_SVCNAME}.log"
 
+if [ -r /etc/wg-easy.env ]; then
+	set -a
+	. /etc/wg-easy.env
+	set +a
+fi
+
 depend() {
 	need net
 	after firewall

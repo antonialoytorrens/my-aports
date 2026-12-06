@@ -6,3 +6,4 @@ main/*/*.tgz
 main/*/src/
 main/*/pkg/
 .env
+.scannerwork

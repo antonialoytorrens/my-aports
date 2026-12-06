@@ -1,7 +1,7 @@
 # Contributor: Antoni Aloy <antoni.aloytorrens@gmail.com>
 # Maintainer: Antoni Aloy <antoni.aloytorrens@gmail.com>
 pkgname=wg-easy
-pkgver=15.4.0
+pkgver=15.5.0
 pkgrel=0
 pkgdesc="WireGuard VPN + Web-based Admin UI (dockerless, OpenRC)"
 url="https://github.com/wg-easy/wg-easy"
@@ -11,11 +11,18 @@ depends="nodejs>=20 wireguard-tools iptables"
 makedepends="npm pnpm python3 build-base"
 install="$pkgname.post-install $pkgname.pre-deinstall"
 options="net" # pnpm/npm install fetch packages from the network
+backup="
+	etc/wg-easy.env
+	etc/conf.d/wg-easy
+	etc/sysctl.d/wg-easy.conf
+	"
 subpackages=""
 source="$pkgname-$pkgver.tar.gz::https://github.com/wg-easy/wg-easy/archive/refs/tags/v$pkgver.tar.gz
 	$pkgname.initd
 	$pkgname.confd
 	$pkgname.sysctl
+	$pkgname-cli
+	$pkgname.env
 	"
 builddir="$srcdir/wg-easy-$pkgver"
 
@@ -23,15 +30,13 @@ build() {
 	cd "$builddir/src"
 	pnpm install --frozen-lockfile
 
-	# v15.4.0 we need this
-	pnpm install '@vue/devtools-api'
-
 	pnpm build
 
 	# Nitro's output tracer doesn't pick up libsql's native binding
 	# (https://github.com/nitrojs/nitro/issues/3328) -- fetch it separately
 	# into a scratch dir and merge it into .output/server/node_modules in
-	# package(), same workaround upstream's own Dockerfile applies.
+	# package(), same workaround upstream's own Dockerfile still applies
+	# as of v15.5.0.
 	mkdir -p "$srcdir/libsql-fetch"
 	cd "$srcdir/libsql-fetch"
 	npm install --no-save --omit=dev libsql
@@ -53,12 +58,8 @@ package() {
 	# Remove deadweight glibc deps
 	find "$pkgdir/usr/lib/wg-easy" -type d -path '*/@libsql/*-gnu' -exec rm -rf {} +
 
-	install -d "$pkgdir/usr/bin"
-	cat >"$pkgdir/usr/bin/wg-easy-cli" <<-'EOF'
-		#!/bin/sh
-		exec node /usr/lib/wg-easy/server/cli.mjs "$@"
-	EOF
-	chmod 755 "$pkgdir/usr/bin/wg-easy-cli"
+	install -D -m755 "$srcdir/$pkgname-cli" "$pkgdir/usr/bin/wg-easy-cli"
+	install -D -m644 "$srcdir/$pkgname.env" "$pkgdir/etc/wg-easy.env"
 
 	install -D -m755 "$srcdir/$pkgname.initd" "$pkgdir/etc/init.d/$pkgname"
 	install -D -m644 "$srcdir/$pkgname.confd" "$pkgdir/etc/conf.d/$pkgname"
@@ -68,7 +69,10 @@ package() {
 }
 
 sha512sums="
-cd3881754689812dc18a3b49b79a373e977eb91158ae169769dfc7fa268116bc8605ad94d1bb60bbbf8d425313eaec2cfe1cb50f029b90f4a2e8c6a39739e4d8  wg-easy.initd
-bf5b4e4817e21b584a64d81973488b28b08b74ea1e53ca1c67e824a8b611de34cc79418279eaa81c2011a9b75e0f28b0c1480623259089cefe9cd69eb86ad6f8  wg-easy.confd
+59de611c8f14730eddcd99c34c40327f9c2c01990fdc022d7778c55e7c89016f7f787917546a148cc31debf9d9f9e5b64797302a26f01e0eaecd1b201edf36c9  wg-easy-15.5.0.tar.gz
+57a025138414192491113f87a81fffe59a5e1e811ab45c64601a1d112148e7d1e60a61f9ba7051dc68a9645229ea4a00a1f49fdda61483cb66f9005dae0f557a  wg-easy.initd
+cc3fe3d542521d1732945e2b2982c5769d48400a0a258907f53958646a0b0afffdfd8c57e5b6010503d3836b2f502ec501a0b432f3d5afadbc2a7c01b9d1cb44  wg-easy.confd
 c70e0c541769e6b853c88997bd3396f001b02ed57eee1ac188ca9da22cf7ff69dfd84caf24534a535ce4557bc1881f43643ebd31b0907486aa46c9ddbbbd2485  wg-easy.sysctl
+90bbb25638232e2fb87ecb7242970318e031be1764f1d05dc9128adc1dda31052861e74da77603df9357d46b2aff0dc6ee98df866e0a0764cb4ccf0260d2cf54  wg-easy-cli
+5760d3b9f9ea55665385132d75cce76cf8525e61529f3ef34116b03eadede8da86dcb0b8e72a030adf96f1f334f2e50dd69b4b9bf30d373bfb96f7edc9caa533  wg-easy.env
 "

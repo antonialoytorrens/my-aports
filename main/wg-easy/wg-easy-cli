@@ -1,0 +1,5 @@
+#!/bin/sh
+set -a
+[ -r /etc/wg-easy.env ] && . /etc/wg-easy.env
+set +a
+exec node /usr/lib/wg-easy/server/cli.mjs "$@"

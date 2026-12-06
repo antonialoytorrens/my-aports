@@ -6,7 +6,7 @@ sysctl -p /etc/sysctl.d/wg-easy.conf >/dev/null 2>&1 || true
 
 cat <<'MSG'
 >>> wg-easy installed.
->>> Edit /etc/conf.d/wg-easy if you need to change the defaults, then:
+>>> Edit /etc/wg-easy.env if you need to change the defaults, then:
 >>>   rc-service wg-easy start
 >>> Make sure UDP 51820 (WireGuard) and TCP 51821 (Web UI, or whatever you
 >>> set PORT to) are reachable as needed for your setup.
