@@ -17,7 +17,7 @@ makedepends="
 	python3-dev
 	py3-setuptools
 	"
-subpackages="$pkgname-dev py3-searpc:py $pkgname-doc"
+subpackages="$pkgname-dev py3-searpc:py"
 source="$pkgname-$_commit.tar.gz::https://github.com/haiwen/libsearpc/archive/$_commit.tar.gz"
 builddir="$srcdir/libsearpc-$_commit"
 options="!check"
@@ -43,11 +43,13 @@ build() {
 
 package() {
 	make DESTDIR="$pkgdir" install
+	find "$pkgdir" -type d -name '__pycache__' -delete
 	find "$pkgdir" -name '*.la' -delete
 }
 
 py() {
 	pkgdesc="Python 3 bindings for $pkgname"
+	arch="noarch"
 	depends="python3 py3-simplejson"
 	amove usr/lib/python*
 }

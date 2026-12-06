@@ -39,7 +39,6 @@ subpackages="
 	$pkgname-dev
 	$pkgname-libs
 	py3-$pkgname:py
-	$pkgname-doc
 	"
 source="$pkgname-$pkgver.tar.gz::https://github.com/haiwen/seafile/archive/refs/tags/v$pkgver.tar.gz"
 builddir="$srcdir/seafile-$pkgver"
@@ -67,6 +66,7 @@ build() {
 
 package() {
 	make DESTDIR="$pkgdir" install
+	find "$pkgdir" -type d -name "__pycache__" -delete
 	find "$pkgdir" -name '*.la' -delete
 }
 
